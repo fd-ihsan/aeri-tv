@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <!-- Background -->
+    <path
+        android:fillColor="#0E0E12"
+        android:pathData="M0,0h320v180h-320z" />
+    <!-- Subtle accent glow -->
+    <path
+        android:fillColor="#33FF4E45"
+        android:pathData="M160,90m-110,0a110,110 0,1 1,220 0a110,110 0,1 1,-220 0" />
+    <!-- Center play disc -->
+    <path
+        android:fillColor="#FF4E45"
+        android:pathData="M110,90m-38,0a38,38 0,1 1,76 0a38,38 0,1 1,-76 0" />
+    <!-- Play triangle -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M100,72L130,90L100,108Z" />
+    <!-- Sound wave bars representing "Aeri TV" -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M168,68h8v44h-8z" />
+    <path
+        android:fillColor="#FF8A80"
+        android:pathData="M184,56h8v68h-8z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M200,76h8v28h-8z" />
+    <path
+        android:fillColor="#FF8A80"
+        android:pathData="M216,62h8v56h-8z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M232,78h8v24h-8z" />
+</vector>

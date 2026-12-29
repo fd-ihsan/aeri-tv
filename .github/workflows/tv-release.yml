@@ -1,0 +1,95 @@
+name: Build Aeri TV APK
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tv-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Android TV APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          validate-wrappers: true
+          cache-provider: basic
+
+      - name: Set up Android SDK and NDK
+        run: |
+          ndk=$(sed -n 's/^ *ndkVersion = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)
+          [ -n "$ndk" ] || { echo "::error::No ndkVersion in app/build.gradle.kts"; exit 1; }
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses > /dev/null
+          if [ ! -d "$ANDROID_HOME/ndk/$ndk" ]; then
+            "$sdkmanager" "ndk;$ndk" > /dev/null
+          fi
+
+      - name: Build armeabi-v7a (32-bit Android TV) APK
+        run: ./gradlew assembleRelease -PaeriAbi=armeabi-v7a
+
+      - name: Save armeabi-v7a APK
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/release/*.apk out/aeri-tv-armeabi-v7a.apk
+          rm -rf app/build/outputs/apk/release
+
+      - name: Build arm64-v8a (64-bit Android TV) APK
+        run: ./gradlew assembleRelease -PaeriAbi=arm64-v8a
+
+      - name: Save arm64-v8a APK
+        run: |
+          cp app/build/outputs/apk/release/*.apk out/aeri-tv-arm64-v8a.apk
+
+      - name: Generate SHA-256 checksums
+        run: |
+          cd out
+          sha256sum *.apk > checksums.sha256
+          ls -lh
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: aeri-tv-apks
+          path: out/*
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v0.0.2-tv1' }}
+          name: Aeri TV ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '0.0.2-tv1' }}
+          draft: false
+          prerelease: true
+          files: out/*
+          body: |
+            Aeri TV — modifikasi Android TV dari [grapedjuice/aeri-mobile](https://github.com/grapedjuice/aeri-mobile).
+
+            **Perubahan untuk Android TV:**
+            - Layar penuh landscape 16:9 (tidak lagi terkunci portrait) + dukungan `LEANBACK_LAUNCHER` & banner TV.
+            - Navigasi remot TV (D-pad, OK/Enter, Back, tombol Media Play/Pause/Next/Prev/Rewind/Fast-Forward) + indikator fokus yang jelas di seluruh aplikasi.
+            - Left Navigation Rail (`Home`, `Search`, `Library`, `Now Playing`).
+            - Now Playing 2 kolom layar penuh: cover besar + metadata + seek bar D-pad (`←`/`→` ±10 dtk) + kontrol putar di kiri, Lirik *word-by-word* / *Up next* di kanan.
+
+            **File unduhan:**
+            - `aeri-tv-armeabi-v7a.apk` — untuk Android TV / TV Box 32-bit
+            - `aeri-tv-arm64-v8a.apk` — untuk Android TV / TV Box 64-bit
